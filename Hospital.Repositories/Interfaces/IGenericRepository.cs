@@ -9,7 +9,7 @@ namespace Hospital.Repositories.Interfaces
 {
     public interface IGenericRepository<T>:IDisposable
     {
-        IEnumerable<T> GetAll(
+        IQueryable<T> GetAll(
             Expression<Func<T,bool>> filter=null,
             Func<IQueryable<T>,IOrderedQueryable<T>> orderBy=null,
             string includeProperties="");

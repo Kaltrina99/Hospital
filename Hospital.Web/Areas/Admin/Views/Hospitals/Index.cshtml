@@ -2,10 +2,10 @@
 @model PagedResult<Hospital.ViewModels.HospitalInfoViewModel>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Hospitals";
 }
 
-<h1>Index</h1>
+<h1>Hospitals</h1>
 
 <p>
     <a asp-action="Create">Create New</a>
@@ -58,7 +58,9 @@
             <td>
                 @Html.ActionLink("Edit", "Edit", new {  id=item.Id  }) |
                 @Html.ActionLink("Details", "Details", new { id=item.Id  }) |
-                @Html.ActionLink("Delete", "Delete", new {id=item.Id })
+                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-link p-0">Delete</button>
+                </form>
             </td>
         </tr>
 }

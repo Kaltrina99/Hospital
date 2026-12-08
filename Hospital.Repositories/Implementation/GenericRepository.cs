@@ -55,9 +55,9 @@ namespace Hospital.Repositories.Implementation
             _context.Dispose();
         }
 
-        public IEnumerable<T> GetAll(Expression<Func<T, bool>> filter = null, 
-                                     Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null, 
-                                     string includeProperties = "")
+        public IQueryable<T> GetAll(Expression<Func<T, bool>> filter = null,
+                                    Func<IQueryable<T>, IOrderedQueryable<T>> orderBy = null,
+                                    string includeProperties = "")
         {
             IQueryable<T> query = dbSet;
 
@@ -74,12 +74,10 @@ namespace Hospital.Repositories.Implementation
 
             if (orderBy != null)
             {
-                return orderBy(query).ToList();
+                query = orderBy(query);
             }
-            else
-            {
-                return query.ToList();
-            }
+
+            return query;
         }
 
         public T GetById(object id)

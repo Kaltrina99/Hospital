@@ -13,6 +13,7 @@ namespace Hospital.ViewModels
         public int HospitalId { get; set; }
         public string Email { get; set; }
         public string Phone { get; set; }
+        public string? HospitalName { get; set; }
         public ContactViewModel() { }
         public ContactViewModel(Contact model)
         {
@@ -20,6 +21,7 @@ namespace Hospital.ViewModels
             Email = model.Email;
             Phone = model.Phone;
             HospitalId = model.HospitalId;
+            HospitalName = model.Hospital?.Name;
 
         }
         public Contact ConvertViewModel(ContactViewModel model)

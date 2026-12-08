@@ -1,10 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Hospital.ViewModels;
 using Hospital.Services;
+using Microsoft.AspNetCore.Authorization;
+using Hospital.Utilities;
 
 namespace Room.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = WebSiteRoles.WebSite_Admin)]
     public class RoomsController : Controller
     {
         private IRoomService _Room;
@@ -22,11 +25,27 @@ namespace Room.Web.Areas.Admin.Controllers
         public IActionResult Edit(int id)
         {
             var viewModel=_Room.GetRoomById(id);
+            if (viewModel == null)
+            {
+                return NotFound();
+            }
+
             return View(viewModel);
         }
         [HttpPost]
-        public IActionResult Edit(RoomViewModel vm) 
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(RoomViewModel vm)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
+            if (_Room.GetRoomById(vm.Id) == null)
+            {
+                return NotFound();
+            }
+
             _Room.UpdateRoom(vm);
             return RedirectToAction("Index");
         }
@@ -36,21 +55,39 @@ namespace Room.Web.Areas.Admin.Controllers
             return View();
         }
         [HttpPost]
-        public IActionResult Create(RoomViewModel vm) 
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(RoomViewModel vm)
         {
+            if (!ModelState.IsValid)
+            {
+                return View(vm);
+            }
+
             _Room.InsertRoom(vm);
             return RedirectToAction("Index");
         }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Delete(int id) 
         {
+            if (_Room.GetRoomById(id) == null)
+            {
+                return NotFound();
+            }
+
             _Room.DeleteRoom(id);
             return RedirectToAction("Index");
         }
         [HttpGet]
         public IActionResult Details(int id) 
         {
-            return View(_Room.GetRoomById(id));
+            var viewModel = _Room.GetRoomById(id);
+            if (viewModel == null)
+            {
+                return NotFound();
+            }
 
+            return View(viewModel);
         }
     }
 }

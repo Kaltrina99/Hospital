@@ -13,6 +13,6 @@ namespace Hospital.Services
         PagedResult<ApplicationUserViewModel> GetAll(int PageNumber, int PageSize);
         PagedResult<ApplicationUserViewModel> GetAllDoctor(int PageNumber, int PageSize);
         PagedResult<ApplicationUserViewModel> GetAllPatient(int PageNumber, int PageSize);
-        PagedResult<ApplicationUserViewModel> SearchDoctor(int PageNumber, int PageSize,string Specility=null );
+        PagedResult<ApplicationUserViewModel> SearchDoctor(int PageNumber, int PageSize, string? Specility = null);
     }
 }

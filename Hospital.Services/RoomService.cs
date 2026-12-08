@@ -19,40 +19,21 @@ namespace Hospital.Services
 
         public PagedResult<RoomViewModel> GetAll(int pageNumber, int pageSize)
         {
-            var RoomViewModel = new RoomViewModel();
-            int totalCount;
-            List<RoomViewModel> vmList = new List<RoomViewModel>();
-            try
-            {
-                int ExcludeRecords = (pageSize - pageNumber) - pageSize;
-                var modelList = _unitOfWork.GenericRepository<Room>().GetAll(includeProperties: "HospitalInfo")
-                    .Skip(ExcludeRecords).Take(pageSize).ToList();
-                totalCount = _unitOfWork.GenericRepository<Room>().GetAll().ToList().Count;
-                vmList = ConvertModeltoViewModelList(modelList);
-            }
-            catch (Exception)
-            {
+            var query = _unitOfWork.GenericRepository<Room>()
+                .GetAll(includeProperties: "HospitalInfo", orderBy: rooms => rooms.OrderBy(room => room.Id));
 
-                throw;
-            }
-            var result = new PagedResult<RoomViewModel>
-            {
-                Data = vmList,
-                TotalItems = totalCount,
-                PageNumber = pageNumber,
-                PageSize = pageSize
-            };
-            return result;
+            return PagedResult<RoomViewModel>.FromQuery(
+                query, room => new RoomViewModel(room), pageNumber, pageSize);
         }
 
-        private List<RoomViewModel> ConvertModeltoViewModelList(List<Room> modelList)
-        {
-            return modelList.Select(x => new RoomViewModel(x)).ToList();
-        }
-
-        public RoomViewModel GetRoomById(int RoomId)
+        public RoomViewModel? GetRoomById(int RoomId)
         {
             var model = _unitOfWork.GenericRepository<Room>().GetById(RoomId);
+            if (model == null)
+            {
+                return null;
+            }
+
             var vm = new RoomViewModel(model);
             return vm;
         }
@@ -65,7 +46,7 @@ namespace Hospital.Services
             ModelById.RoomNumber = Room.RoomNumber;
             ModelById.Type= Room.Type;
             ModelById.Status = Room.Status;
-            ModelById.HospitalInfoId=ModelById.HospitalInfoId;
+            ModelById.HospitalInfoId = Room.HospitalInfoId;
             _unitOfWork.GenericRepository<Room>().Update(ModelById);
             _unitOfWork.Save();
         }

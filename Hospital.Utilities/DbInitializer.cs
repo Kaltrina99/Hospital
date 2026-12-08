@@ -1,9 +1,8 @@
-﻿using Hospital.Modals;
+using Hospital.Modals;
 using Hospital.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Linq;
+using Microsoft.Extensions.Configuration;
 
 namespace Hospital.Utilities
 {
@@ -12,59 +11,91 @@ namespace Hospital.Utilities
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ApplicationDbContext _context;
+        private readonly IConfiguration _configuration;
 
-        public DbInitializer(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, ApplicationDbContext context)
+        public DbInitializer(
+            UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            ApplicationDbContext context,
+            IConfiguration configuration)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
             _context = context ?? throw new ArgumentNullException(nameof(context));
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         }
 
         public void Initialize()
         {
-            try
+            if (_context.Database.GetPendingMigrations().Any())
             {
-                if (_context.Database.GetPendingMigrations().Count() > 0)
+                _context.Database.Migrate();
+            }
+
+            var roles = new[]
+            {
+                WebSiteRoles.WebSite_Admin,
+                WebSiteRoles.WebSite_Patient,
+                WebSiteRoles.WebSite_Doctor
+            };
+
+            foreach (var role in roles)
+            {
+                if (!_roleManager.RoleExistsAsync(role).GetAwaiter().GetResult())
                 {
-                    _context.Database.Migrate();
-                }
-
-                var rez = _roleManager.RoleExistsAsync(WebSiteRoles.WebSite_Admin).Result;
-
-                if (!rez)
-                {
-                    _roleManager.CreateAsync(new IdentityRole(WebSiteRoles.WebSite_Admin)).GetAwaiter().GetResult();
-                    _roleManager.CreateAsync(new IdentityRole(WebSiteRoles.WebSite_Patient)).GetAwaiter().GetResult();
-                    _roleManager.CreateAsync(new IdentityRole(WebSiteRoles.WebSite_Doctor)).GetAwaiter().GetResult();
-
-                    var adminUser = new ApplicationUser
+                    var roleResult = _roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
+                    if (!roleResult.Succeeded)
                     {
-                        UserName = "Admin",
-                        Email = "admin@gmail.com",
-                        PictureUri = null,
-                    };
-
-                    var result = _userManager.CreateAsync(adminUser, "P@ssw0rd").Result;
-
-                    if (result.Succeeded)
-                    {
-                        var appUser = _context.ApplicationUsers.FirstOrDefault(x => x.Email == "admin@gmail.com");
-                        if (appUser != null)
-                        {
-                            _userManager.AddToRoleAsync(appUser, WebSiteRoles.WebSite_Admin).Wait();
-                        }
-                    }
-                    else
-                    {
-                        throw new ApplicationException($"User creation failed: {string.Join(", ", result.Errors)}");
+                        throw new ApplicationException(
+                            $"Role creation failed for '{role}': {string.Join(", ", roleResult.Errors.Select(error => error.Description))}");
                     }
                 }
             }
-            catch (Exception ex)
+
+            SeedAdminIfConfigured();
+        }
+
+        private void SeedAdminIfConfigured()
+        {
+            var email = _configuration["InitialAdmin:Email"];
+            var password = _configuration["InitialAdmin:Password"];
+
+            if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(password))
             {
-                // Handle initialization error, log the exception, and consider appropriate action.
-                // Example: _logger.LogError(ex, "Error during database initialization.");
-                throw;
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                throw new InvalidOperationException(
+                    "Both InitialAdmin:Email and InitialAdmin:Password must be configured to seed an administrator.");
+            }
+
+            var adminUser = _userManager.FindByEmailAsync(email).GetAwaiter().GetResult();
+            if (adminUser == null)
+            {
+                adminUser = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email
+                };
+
+                var createResult = _userManager.CreateAsync(adminUser, password).GetAwaiter().GetResult();
+                if (!createResult.Succeeded)
+                {
+                    throw new ApplicationException(
+                        $"Administrator creation failed: {string.Join(", ", createResult.Errors.Select(error => error.Description))}");
+                }
+            }
+
+            if (!_userManager.IsInRoleAsync(adminUser, WebSiteRoles.WebSite_Admin).GetAwaiter().GetResult())
+            {
+                var roleResult = _userManager.AddToRoleAsync(adminUser, WebSiteRoles.WebSite_Admin).GetAwaiter().GetResult();
+                if (!roleResult.Succeeded)
+                {
+                    throw new ApplicationException(
+                        $"Administrator role assignment failed: {string.Join(", ", roleResult.Errors.Select(error => error.Description))}");
+                }
             }
         }
     }
