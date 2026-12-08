@@ -1,18 +1,13 @@
-﻿using Hospital.ViewModels;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Hospital.ViewModels;
 
 namespace Hospital.Services
 {
-    public interface IContactService
+    public interface IRoomService
     {
-        PagedResult<ContactViewModel> GetAll(int pageNumber, int pageSize);
-        ContactViewModel GetContactById(int ContactId);
-        void UpdateContact(ContactViewModel Contact);
-        void InsertContact(ContactViewModel Contact);
-        void DeleteContact(int id);
+        PagedResult<RoomViewModel> GetAll(int pageNumber, int pageSize);
+        RoomViewModel? GetRoomById(int roomId);
+        void UpdateRoom(RoomViewModel room);
+        void InsertRoom(RoomViewModel room);
+        void DeleteRoom(int id);
     }
 }

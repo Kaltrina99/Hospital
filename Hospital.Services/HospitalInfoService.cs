@@ -20,40 +20,21 @@ namespace Hospital.Services
        
         public PagedResult<HospitalInfoViewModel> GetAll(int pageNumber, int pageSize)
         {
-            var HospitaInfoViewModel = new HospitalInfoViewModel();
-            int totalCount;
-            List<HospitalInfoViewModel> vmList=new List<HospitalInfoViewModel>();
-            try
-            {
-                int ExcludeRecords = (pageSize - pageNumber) - pageSize;
-                var modelList=_unitOfWork.GenericRepository<HospitalInfo>().GetAll()
-                    .Skip(ExcludeRecords).Take(pageSize).ToList();
-                totalCount=_unitOfWork.GenericRepository<HospitalInfo>().GetAll().ToList().Count;
-                vmList = ConvertModeltoViewModelList(modelList);
-            }
-            catch (Exception)
-            {
+            var query = _unitOfWork.GenericRepository<HospitalInfo>()
+                .GetAll(orderBy: hospitals => hospitals.OrderBy(hospital => hospital.Id));
 
-                throw;
-            }
-            var result = new PagedResult<HospitalInfoViewModel>
-            {
-                Data = vmList,
-                TotalItems = totalCount,
-                PageNumber = pageNumber,
-                PageSize = pageSize
-            };
-            return result;
+            return PagedResult<HospitalInfoViewModel>.FromQuery(
+                query, hospital => new HospitalInfoViewModel(hospital), pageNumber, pageSize);
         }
 
-        private List<HospitalInfoViewModel> ConvertModeltoViewModelList(List<HospitalInfo> modelList)
-        {
-            return modelList.Select(x => new HospitalInfoViewModel(x)).ToList();
-        }
-
-        public HospitalInfoViewModel GetHospitalById(int HospitalId)
+        public HospitalInfoViewModel? GetHospitalById(int HospitalId)
         {
             var model = _unitOfWork.GenericRepository<HospitalInfo>().GetById(HospitalId);
+            if (model == null)
+            {
+                return null;
+            }
+
             var vm=new HospitalInfoViewModel(model);
             return vm;
         }
@@ -63,6 +44,7 @@ namespace Hospital.Services
             var model = new HospitalInfoViewModel().ConvertViewModel(hospitalInfo);
             var ModelById=_unitOfWork.GenericRepository<HospitalInfo>().GetById(model.Id);
             ModelById.Name= hospitalInfo.Name;
+            ModelById.Type = hospitalInfo.Type;
             ModelById.City= hospitalInfo.City;
             ModelById.Country = hospitalInfo.Country;
             ModelById.PinCode= hospitalInfo.PinCode;
@@ -86,7 +68,7 @@ namespace Hospital.Services
 
         public IEnumerable GetAll()
         {
-           return _unitOfWork.GenericRepository<HospitalInfo>().GetAll();
+           return _unitOfWork.GenericRepository<HospitalInfo>().GetAll().ToList();
         }
     }
 }
